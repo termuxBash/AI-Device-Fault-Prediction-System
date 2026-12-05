@@ -24,12 +24,14 @@ Electronic devices fail unexpectedly due to undetected thermal stress, excessive
 
 ## 3. Existing Methods & Limitations
 
-| Existing Method | Description | Limitations |
+> **Traditional Device Protection:** Devices today rely on fixed hard limits (e.g., cut power if temperature > 60°C). They cannot predict a failure before it happens.
+
+| Existing ML Model | How It Works | Main Drawback for Us |
 | :--- | :--- | :--- |
-| **Reactive Maintenance** | Repairing or replacing devices only after a fault or shutdown occurs. | Results in unexpected downtime, permanent hardware damage, and potential safety incidents. |
-| **Scheduled / Preventive Maintenance** | Fixed-interval inspections or part replacements regardless of actual device health. | Inefficient for consumer electronics with varying usage patterns; cannot catch sudden thermal spikes between intervals. |
-| **Static Threshold Alarms** | Simple rule-based triggers (e.g., alerting when a single temperature sensor exceeds a fixed limit). | Ignores multi-variable interactions (e.g., combined effects of ambient temperature, charge rate, and discharge rate), causing false positives or late warnings. |
-| **Manual Telemetry Inspection** | Engineers reviewing raw sensor logs after an incident. | Time-consuming, unscalable, and lacks real-time predictive capability. |
+| **Logistic Regression / Decision Tree** | Simple rules or straight boundaries | Too basic for complex sensor interactions |
+| **Support Vector Machine (SVM)** | Finds margins between safe & fault states | Harder to tune; slower on large data |
+| **Neural Networks / LSTM** | Deep learning for sequential patterns | Needs huge datasets; acts like a black box |
+| **Gradient Boosting (XGBoost)** | Builds trees sequentially to fix errors | Can overfit noisy readings if not tuned carefully |
 
 ---
 
