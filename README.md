@@ -94,7 +94,16 @@ AI Device Fault Prediction System/
 
 ---
 
-## 7. Future Enhancements
+## 7. API Routes & JSON Payloads
+
+| Method & Route | Description | Request Payload | Response Payload |
+| :--- | :--- | :--- | :--- |
+| `GET /` | Serves the interactive prediction & analytics dashboard (`templates/index.html`). | None | HTML page hydrated with `features`, `ranges`, `metrics`, `importance`, `correlation_matrix`, and `dataset_rows`. |
+| `POST /predict` | Predicts device fault state (`0`: Normal, `1`: Overheat Alert, `2`: Thermal Runaway) and returns mitigation actions. | JSON (or form data) with 6 numeric fields:<br>`{ "Temp_Sensor_1": float, "Temp_Sensor_2": float, "Temp_Sensor_3": float, "Ambient_Temp": float, "Charge_Rate": float, "Discharge_Rate": float }` | **200 OK:**<br>`{ "prediction": int, "condition": str, "confidence": float, "alternatives": [{"label": int, "condition": str, "probability": float}], "recommendation": {"status": str, "title": str, "summary": str, "actions": [{"feature": str, "current": float, "target": float, "reduce_by": float, "unit": str, "importance": float, "action": str}]} }`<br><br>**400 Bad Request:**<br>`{ "error": str }` (missing, non-numeric, or out-of-range input) |
+
+---
+
+## 8. Future Enhancements
 
 - **Live IoT / Hardware Streaming:** Integrate MQTT or WebSockets to ingest real-time telemetry directly from embedded Battery Management Systems (BMS) and consumer devices.
 - **Time-Series & RUL Forecasting:** Incorporate sequential models (e.g., LSTM, GRU, or Temporal Convolutional Networks) using `Timestamp` and `Plane_ID` history to estimate Remaining Useful Life (RUL) and forecast faults minutes or hours ahead.
