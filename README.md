@@ -1,6 +1,7 @@
 # AI Device Fault Prediction System
 
 > **Domain:** Consumer Electronics · **Category:** Predictive Maintenance, Machine Learning
+>### **Live Demo:** https://agspit.pythonanywhere.com/
 
 A machine learning-powered predictive maintenance web application that monitors consumer electronic device battery telemetry in real time, predicts impending thermal faults before unexpected failure occurs, and recommends actionable parameter adjustments to restore safe operation.
 
