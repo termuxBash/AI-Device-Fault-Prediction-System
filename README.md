@@ -72,17 +72,23 @@ AI Device Fault Prediction System/
 
 ## 6. Getting Started
 
-1. **Install dependencies:**
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/termuxBash/AI-Device-Fault-Prediction-System
+   cd AI-Device-Fault-Prediction-System
+   ```
+
+2. **Install dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
 
-2. **Run the application:**
+3. **Run the application:**
    ```bash
    python app.py
    ```
 
-3. **Open the dashboard:**
+4. **Open the dashboard:**
    Navigate to `http://127.0.0.1:5000` in your browser to adjust telemetry inputs, view fault predictions, and inspect mitigation recommendations.
 
 ---
