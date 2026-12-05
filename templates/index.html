@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Li-S Battery Thermal Failure Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">⌁</span><span>NODE<span class="brand-muted">WATCH</span></span></a>
+      <span class="live-pill"><i></i> MODEL ONLINE</span>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow"><span></span> MACHINE LEARNING / CLASSIFICATION</div>
+      <h1>Li-S Battery <span>Failure Predictor</span></h1>
+      <p>Adjust thermal and charge telemetry to predict the battery failure label and condition.</p>
+    </section>
+
+    <section class="dashboard">
+      <div class="panel controls-panel">
+        <div class="panel-heading">
+          <div><div class="section-kicker">INPUT PARAMETERS</div><h2>Device telemetry</h2></div>
+          <button class="reset-btn" id="resetBtn" type="button">↺ Reset</button>
+        </div>
+        <form id="predictForm">
+          <div class="sliders-grid">
+            {% for feature in features %}
+            <div class="slider-card">
+              <div class="slider-top">
+                <label for="f{{ loop.index }}">{{ feature }}</label>
+                <output id="v{{ loop.index }}">{{ '%.1f'|format(ranges[feature].mean) if ranges[feature].step != 1 else ranges[feature].mean|int }}</output>
+              </div>
+              <input
+                id="f{{ loop.index }}" name="{{ feature }}" type="range"
+                min="{{ ranges[feature].min }}" max="{{ ranges[feature].max }}"
+                step="{{ ranges[feature].step }}" value="{{ ranges[feature].mean }}"
+                data-output="v{{ loop.index }}">
+              <div class="range-labels"><span>{{ '%.1f'|format(ranges[feature].min) }}</span><span>{{ '%.1f'|format(ranges[feature].max) }}</span></div>
+            </div>
+            {% endfor %}
+          </div>
+          <button class="predict-btn" type="submit"><span>Run prediction</span><b>→</b></button>
+          <p class="form-note">Values are limited to the ranges observed in the training dataset.</p>
+        </form>
+      </div>
+
+      <aside class="right-column">
+        <div class="result-panel" id="resultPanel">
+          <div class="result-top"><span class="section-kicker">PREDICTION RESULT</span><span class="result-icon">✳</span></div>
+          <div class="result-placeholder" id="placeholder">
+            <div class="pulse-icon">⌁</div>
+            <h2>Ready to analyze</h2>
+            <p>Move any slider to automatically see the predicted failure label and condition.</p>
+          </div>
+          <div class="result-content" id="resultContent" hidden>
+            <div class="result-label">PREDICTED FAILURE LABEL &amp; CONDITION</div>
+            <div class="prediction-header">
+              <div class="prediction-number" id="prediction">—</div>
+              <span class="condition-badge" id="failureCondition">—</span>
+            </div>
+            <div class="confidence-row"><span>Model confidence</span><strong id="confidence">—</strong></div>
+            <div class="confidence-track"><div id="confidenceBar"></div></div>
+            <div class="result-divider"></div>
+            <div class="section-kicker">CLASS PROBABILITIES</div>
+            <div id="alternatives" class="alternatives"></div>
+            <div class="result-divider"></div>
+            <div class="section-kicker">REAL-TIME MITIGATION</div>
+            <div id="recommendationBox" class="recommendation-box" style="margin-top: 11px;">
+              <div class="rec-title" id="recTitle">—</div>
+              <p class="rec-summary" id="recSummary">—</p>
+              <div class="rec-list" id="recList"></div>
+            </div>
+          </div>
+          <div class="error-message" id="errorMessage" hidden></div>
+        </div>
+
+        <div class="panel model-panel">
+          <div class="section-kicker">MODEL PERFORMANCE</div>
+          <div class="metric-grid">
+            <div class="metric"><strong>{{ metrics.accuracy }}<small>%</small></strong><span>Test accuracy</span></div>
+            <div class="metric"><strong>{{ metrics.mae }}</strong><span>Mean absolute error</span></div>
+          </div>
+          <div class="metric-foot">{{ metrics.test_rows }} held-out test records · Random Forest</div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel importance-panel">
+      <div class="panel-heading">
+        <div><div class="section-kicker">WHAT THE MODEL USES</div><h2>Feature importance</h2></div>
+        <span class="subtle-tag">TRAINED MODEL</span>
+      </div>
+      <div class="importance-list">
+        {% for item in importance %}
+        <div class="importance-row">
+          <span>{{ item.name }}</span>
+          <div class="importance-track"><i style="width: {{ item.value }}%"></i></div>
+          <b>{{ item.value }}%</b>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel correlation-panel">
+      <div class="panel-heading">
+        <div><div class="section-kicker">PARAMETER RELATIONSHIPS</div><h2>Correlation matrix</h2></div>
+        <span class="subtle-tag">PEARSON R</span>
+      </div>
+      <div class="matrix-wrap">
+        <table class="corr-table">
+          <thead>
+            <tr>
+              <th></th>
+              {% for label in correlation_matrix.labels %}
+              <th>{{ label.replace('_', ' ') }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in correlation_matrix.rows %}
+            <tr>
+              <th>{{ row.label.replace('_', ' ') }}</th>
+              {% for val in row['values'] %}
+              {% set intensity = (val|abs * 0.65) | round(2) %}
+              {% set bg = 'rgba(94, 234, 212, ' ~ intensity ~ ')' if val >= 0 else 'rgba(251, 113, 133, ' ~ intensity ~ ')' %}
+              <td class="corr-cell" style="background: {{ bg }}">{{ '%.2f'|format(val) }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer><span>NODEWATCH <b>·</b> BATTERY THERMAL ANALYTICS</span><span>RandomForestClassifier · Dataset: {{ dataset_rows }} records</span></footer>
+  </main>
+  <script>
+    const form = document.getElementById("predictForm");
+    const sliders = [...document.querySelectorAll('input[type="range"]')];
+    const defaults = sliders.map(s => s.value);
+
+    let debounceTimer = null;
+    let activeController = null;
+
+    function formatValue(slider, value) {
+      return Number(slider.step) === 1 ? String(Math.round(value)) : Number(value).toFixed(1);
+    }
+    function updateSlider(slider) {
+      document.getElementById(slider.dataset.output).textContent = formatValue(slider, slider.value);
+      const min = Number(slider.min), max = Number(slider.max), value = Number(slider.value);
+      slider.style.setProperty("--progress", `${((value-min)/(max-min))*100}%`);
+    }
+
+    async function runPrediction({ showButtonLoading = false } = {}) {
+      clearTimeout(debounceTimer);
+      if (activeController) activeController.abort();
+      activeController = new AbortController();
+      const { signal } = activeController;
+
+      const button = form.querySelector(".predict-btn");
+      const original = button.innerHTML;
+      if (showButtonLoading) {
+        button.disabled = true;
+        button.innerHTML = "<span>Analyzing telemetry…</span><b>◌</b>";
+      }
+      document.getElementById("errorMessage").hidden = true;
+      const payload = Object.fromEntries(sliders.map(s => [s.name, Number(s.value)]));
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload),
+          signal
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Prediction failed.");
+        document.getElementById("placeholder").hidden = true;
+        document.getElementById("resultContent").hidden = false;
+        document.getElementById("prediction").textContent = data.prediction;
+        const condEl = document.getElementById("failureCondition");
+        condEl.textContent = data.condition.replace(/_/g, " ");
+        condEl.className = `condition-badge cond-${data.prediction}`;
+        document.getElementById("confidence").textContent = `${data.confidence}%`;
+        document.getElementById("confidenceBar").style.width = `${data.confidence}%`;
+        document.getElementById("alternatives").innerHTML = data.alternatives.map(item => `
+          <div class="alternative-row">
+            <span>${item.label} · ${item.condition.replace(/_/g, " ")}</span>
+            <div class="alternative-track"><i style="width:${item.probability}%"></i></div>
+            <b>${item.probability}%</b>
+          </div>`).join("");
+        const rec = data.recommendation;
+        const recBox = document.getElementById("recommendationBox");
+        recBox.className = `recommendation-box status-${rec.status}`;
+        document.getElementById("recTitle").textContent = rec.title;
+        document.getElementById("recSummary").textContent = rec.summary;
+        const recList = document.getElementById("recList");
+        if (rec.actions && rec.actions.length > 0) {
+          recList.innerHTML = rec.actions.map(item => `
+            <div class="rec-item">
+              <div class="rec-item-main">
+                <strong>${item.feature} (${item.current}${item.unit})</strong>
+                <span>${item.action}</span>
+              </div>
+              <div class="rec-delta">-${item.reduce_by}${item.unit}</div>
+            </div>`).join("");
+        } else {
+          recList.innerHTML = "";
+        }
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        const box = document.getElementById("errorMessage");
+        box.textContent = error.message;
+        box.hidden = false;
+      } finally {
+        if (showButtonLoading) {
+          button.disabled = false;
+          button.innerHTML = original;
+        }
+      }
+    }
+
+    function schedulePrediction() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => runPrediction(), 150);
+    }
+
+    sliders.forEach(slider => {
+      slider.addEventListener("input", () => {
+        updateSlider(slider);
+        schedulePrediction();
+      });
+      updateSlider(slider);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      clearTimeout(debounceTimer);
+      if (activeController) activeController.abort();
+      sliders.forEach((slider, i) => {
+        slider.value = defaults[i];
+        updateSlider(slider);
+      });
+      document.getElementById("placeholder").hidden = false;
+      document.getElementById("resultContent").hidden = true;
+      document.getElementById("errorMessage").hidden = true;
+    });
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      runPrediction({ showButtonLoading: true });
+    });
+  </script>
+</body>
+</html>
